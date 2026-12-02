@@ -37,7 +37,7 @@
 		"preview": "vite preview",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
-		"deploy": "pnpm login && pnpm build && pnpm publish"
+		"release": "pnpm build && pnpm publish"
 	},
 	"prettier": "@19h47/prettier-config",
 	"devDependencies": {
