@@ -76,7 +76,7 @@ export default class InputFile {
 
 	init() {
 		if (null === this.el || undefined === this.el) {
-			return false;
+			return;
 		}
 
 		this.initEvents();
