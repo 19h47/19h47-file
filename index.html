@@ -61,12 +61,13 @@
 		</label>
 	</div>
 
-	<script type="text/javascript" src="./main.js"></script>
-	<script>
+	<script type="module">
+		import InputFile from './lib/index.ts';
+
 		const elements = document.querySelectorAll('.js-file');
 
 		elements.forEach($el => {
-			const file = new File.default($el);
+			const file = new InputFile($el);
 			file.init();
 		})
 	</script>

@@ -18,12 +18,5 @@ module.exports = {
 		yoda: [2, 'always'],
 		'import/no-named-as-default': 0,
 	},
-	settings: {
-		'import/resolver': {
-			webpack: {
-				config: 'webpack/webpack.config.common.js',
-			},
-		},
-	},
 	plugins,
 };

@@ -18,5 +18,5 @@
 		"forceConsistentCasingInFileNames": true,
 		"resolveJsonModule": true
 	},
-	"exclude": ["webpack", "node_modules", "dist", "docs"],
+	"include": ["lib"],
 }
