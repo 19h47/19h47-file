@@ -1,149 +1,179 @@
-const optionsDefault = {
-	size: 2000000,
-	messages: {
-		invalidSize: 'Le poids de votre fichier est trop lourd',
-		invalidType: 'Le type de votre fichier est incorrect',
-		invalidFile: "Aucun fichier n'a été sélectionné",
-	},
-	types: ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf'],
+const defaultMessages = {
+	type: 'Le format du fichier « {name} » n’est pas accepté.',
+	size: 'Le fichier « {name} » pèse {size}, le maximum est de {max}.',
+};
+
+const sizeUnits = [
+	{ unit: 'byte', bytes: 1 },
+	{ unit: 'kilobyte', bytes: 1e3 },
+	{ unit: 'megabyte', bytes: 1e6 },
+	{ unit: 'gigabyte', bytes: 1e9 },
+] as const;
+
+const formatSize = (size: number, locale?: string): string => {
+	const { unit, bytes } = sizeUnits.findLast(({ bytes }) => size >= bytes) ?? sizeUnits[0];
+	const format = new Intl.NumberFormat(locale, {
+		style: 'unit',
+		unit,
+		maximumFractionDigits: 1,
+	});
+
+	return format.format(size / bytes);
 };
 
 /**
- * fileSize
- *
- * @param number
- *
- * @returns string
+ * @see https://html.spec.whatwg.org/multipage/input.html#attr-input-accept
  */
-const fileSize = (number: number): string => {
-	// 1048576 <= number
-	let size = `${(number / 1048576).toFixed(1)} Mo`;
-
-	if (1024 > number) {
-		size = `${number} octets`;
-	} else if (1024 <= number && 1048576 > number) {
-		size = `${(number / 1024).toFixed(1)} Ko`;
+const matchesSpecifier = (file: File, specifier: string): boolean => {
+	if (specifier.startsWith('.')) {
+		return file.name.toLowerCase().endsWith(specifier);
 	}
 
-	return size;
+	if (specifier.endsWith('/*')) {
+		return file.type.startsWith(specifier.slice(0, -1));
+	}
+
+	return file.type === specifier;
 };
+
+const fillTemplate = (template: string, values: Record<string, string>): string =>
+	template.replace(/\{(\w+)\}/g, (placeholder, key: string) => values[key] ?? placeholder);
 
 /**
- * validFileType
+ * Validates and describes the native file input it wraps.
  *
- * @param file
- * @param types
- * @returns
+ * @see https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/file
  */
-const validFileType = (file: File, types: string[]): boolean => {
-	for (let i = 0; i < types.length; i += 1) {
-		if (file.type === types[i]) {
-			return true;
-		}
-	}
+export default class InputFile extends HTMLElement {
+	#controller: AbortController | null = null;
+	#placeholder: string | null = null;
 
-	return false;
-};
-
-interface Messages {
-	invalidSize: string;
-	invalidType: string;
-	invalidFile: string;
-}
-
-interface Options {
-	size?: number;
-	messages?: Messages;
-	types?: string[];
-}
-
-export default class InputFile {
-	el: HTMLElement | null | undefined;
-	options: Options;
-	$input: HTMLInputElement | null = null;
-	$information: HTMLElement | null = null;
-
-	constructor(element: HTMLElement, options: Options = {}) {
-		this.el = element;
-
-		this.options = { ...optionsDefault, ...options };
-
-		this.$input = this.el.querySelector('[type=file]');
-		this.$information = this.el.querySelector('.js-information');
-
-		this.$input?.style.setProperty('pointer-events', 'none');
-	}
-
-	init() {
-		if (null === this.el || undefined === this.el) {
-			return;
-		}
-
-		this.initEvents();
+	get input(): HTMLInputElement | null {
+		return this.querySelector('input[type="file"]');
 	}
 
 	/**
-	 * @see https://developer.mozilla.org/en-US/docs/Web/API/HTMLInputElement/labels
+	 * Maximum size of each file, in bytes.
 	 */
-	initEvents() {
-		(this.el as HTMLElement).addEventListener('click', event => {
-			event.stopPropagation();
-			this.$input && this.$input.click();
-		});
+	get maxSize(): number {
+		const maxSize = Number.parseInt(this.getAttribute('max-size') ?? '', 10);
 
-		(this.el as HTMLElement).addEventListener('keydown', event => {
-			if ('Enter' === event.key) {
-				this.$input && this.$input.click();
+		return Number.isNaN(maxSize) ? Infinity : maxSize;
+	}
+
+	set maxSize(value: number) {
+		this.setAttribute('max-size', value.toString());
+	}
+
+	connectedCallback() {
+		const { input } = this;
+
+		if (!input) {
+			return;
+		}
+
+		this.#controller = new AbortController();
+		this.#placeholder ??= this.#part('name')?.textContent ?? '';
+
+		const { signal } = this.#controller;
+		const updateAfterReset = () => setTimeout(() => this.#update());
+
+		input.addEventListener('change', () => this.#update(), { signal });
+		input.form?.addEventListener('reset', updateAfterReset, { signal });
+
+		// The browser may restore a selection on back navigation; an empty
+		// selection keeps any error rendered by the server.
+		if (input.files?.length) {
+			this.#update();
+		}
+	}
+
+	disconnectedCallback() {
+		this.#controller?.abort();
+	}
+
+	#part(name: string): HTMLElement | null {
+		return this.querySelector(`[data-part="${name}"]`);
+	}
+
+	#locale(): string | undefined {
+		return this.closest('[lang]')?.getAttribute('lang') || undefined;
+	}
+
+	#validate(input: HTMLInputElement, files: File[]): string {
+		const specifiers = input.accept
+			.split(',')
+			.map(specifier => specifier.trim().toLowerCase())
+			.filter(Boolean);
+		const { maxSize } = this;
+		const locale = this.#locale();
+
+		for (const file of files) {
+			const accepted =
+				0 === specifiers.length ||
+				specifiers.some(specifier => matchesSpecifier(file, specifier));
+
+			if (!accepted) {
+				const template = this.getAttribute('type-message') ?? defaultMessages.type;
+
+				return fillTemplate(template, { name: file.name });
 			}
-		});
 
-		(this.$input as HTMLInputElement).addEventListener('change', () => {
-			this.change();
-		});
+			if (file.size > maxSize) {
+				const template = this.getAttribute('size-message') ?? defaultMessages.size;
 
-		[...((this.$input as HTMLInputElement).labels as NodeList)].forEach($label => {
-			$label.addEventListener('click', event => {
-				event.preventDefault();
-			});
-		});
+				return fillTemplate(template, {
+					name: file.name,
+					size: formatSize(file.size, locale),
+					max: formatSize(maxSize, locale),
+				});
+			}
+		}
+
+		return '';
 	}
 
-	change() {
-		const { files } = <HTMLInputElement>this.$input;
+	#update() {
+		const { input } = this;
 
-		if (null === files || undefined === files[0]) {
-			return true;
+		if (!input) {
+			return;
 		}
 
-		(this.el as HTMLElement).removeAttribute('aria-invalid');
+		const files = [...(input.files ?? [])];
+		const error = this.#validate(input, files);
 
-		if (0 === files.length) {
-			(this.$information as HTMLElement).innerHTML =
-				this.options?.messages?.invalidFile ?? '';
-			(this.el as HTMLElement).setAttribute('aria-invalid', 'true');
+		input.setCustomValidity(error);
 
-			return false;
+		if (error) {
+			input.setAttribute('aria-invalid', 'true');
+		} else {
+			input.removeAttribute('aria-invalid');
 		}
 
-		if (!validFileType(files[0], this.options.types as string[])) {
-			(this.$information as HTMLElement).innerHTML =
-				this.options?.messages?.invalidType ?? '';
-			(this.el as HTMLElement).setAttribute('aria-invalid', 'true');
+		const errorPart = this.#part('error');
 
-			return false;
+		if (errorPart) {
+			errorPart.textContent = error;
 		}
 
-		if (this.options.size && files[0].size > this.options.size) {
-			(this.$information as HTMLElement).innerHTML = this.options.messages
-				? `${this.options.messages.invalidSize} (${fileSize(files[0].size)})`
-				: '';
-			(this.el as HTMLElement).setAttribute('aria-invalid', 'true');
+		const namePart = this.#part('name');
 
-			return false;
+		if (namePart) {
+			const names = files.map(file => file.name);
+			const list = new Intl.ListFormat(this.#locale(), { type: 'conjunction' });
+
+			namePart.textContent = names.length ? list.format(names) : this.#placeholder;
 		}
-
-		(this.$information as HTMLElement).innerHTML = files[0].name;
-
-		return true;
 	}
+}
+
+declare global {
+	interface HTMLElementTagNameMap {
+		'input-file': InputFile;
+	}
+}
+
+if (!customElements.get('input-file')) {
+	customElements.define('input-file', InputFile);
 }

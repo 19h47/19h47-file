@@ -1,21 +1,18 @@
 {
 	"compilerOptions": {
-		"target": "ES2018",
+		"target": "ES2023",
+		"lib": ["ES2023", "DOM", "DOM.Iterable"],
 		"module": "ESNext",
 		"moduleResolution": "Bundler",
-		"lib": ["ESNext", "ESNext.AsyncIterable", "DOM", "DOM.iterable"],
-		"esModuleInterop": true,
-		"allowJs": true,
-		"sourceMap": true,
+		"verbatimModuleSyntax": true,
 		"strict": true,
 		"noUnusedLocals": true,
 		"noUnusedParameters": true,
 		"noImplicitReturns": true,
 		"noFallthroughCasesInSwitch": true,
-		"noEmit": false,
-		"experimentalDecorators": true,
-		"forceConsistentCasingInFileNames": true,
-		"resolveJsonModule": true
+		"declaration": true,
+		"rootDir": "lib",
+		"outDir": "dist"
 	},
 	"include": ["lib"]
 }

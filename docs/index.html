@@ -1,70 +1,68 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<title>File</title>
-		<link
-			rel="stylesheet"
-			href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css" />
-		<script type="module" crossorigin src="./assets/index-B7M-IdGy.js"></script>
+		<style>:root{--lightningcss-light:initial;--lightningcss-dark: ;color-scheme:light dark;--text:var(--lightningcss-light,#1a1a1a)var(--lightningcss-dark,#f0f0f0);--muted:var(--lightningcss-light,#5c5c5c)var(--lightningcss-dark,#b0b0b0);--surface:var(--lightningcss-light,#fff)var(--lightningcss-dark,#1e1e1e);--border:var(--lightningcss-light,#8a8a8a)var(--lightningcss-dark,#8f8f8f);--accent:var(--lightningcss-light,#0b57d0)var(--lightningcss-dark,#a8c7fa);--on-accent:var(--lightningcss-light,#fff)var(--lightningcss-dark,#062e6f);--danger:var(--lightningcss-light,#b3261e)var(--lightningcss-dark,#f2b8b5);--radius:.5rem}@media (prefers-color-scheme:dark){:root{--lightningcss-light: ;--lightningcss-dark:initial}}body{background:var(--surface);color:var(--text);margin:0;font:1rem/1.5 system-ui,sans-serif}main{gap:2.5rem;max-inline-size:40rem;margin-inline:auto;padding:3rem 1rem;display:grid}a{color:var(--accent)}form{gap:2rem;display:grid}input-file{gap:.5rem;display:grid}label{font-weight:600}.hint{color:var(--muted);margin:0;font-size:.875rem}.error{color:var(--danger);margin:0;font-size:.875rem}.error:empty{display:none}input[type=file]::file-selector-button{border-radius:var(--radius);background:var(--accent);color:var(--on-accent);font:inherit;cursor:pointer;border:0;margin-inline-end:1rem;padding:.5rem 1rem}input[type=file]:user-invalid::file-selector-button{background:var(--danger)}.dropzone{border:2px dashed var(--border);border-radius:var(--radius);text-align:center;justify-items:center;gap:.25rem;padding:2rem 1rem;display:grid;position:relative}.dropzone input{opacity:0;cursor:pointer;position:absolute;inset:0}.dropzone:hover{border-color:var(--accent)}.dropzone:has(input:focus-visible){border-color:var(--accent)}.dropzone:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}.dropzone:has(input:user-invalid){border-color:var(--danger)}.actions{gap:1rem;display:flex}.actions button{border:1px solid var(--accent);border-radius:var(--radius);color:var(--accent);font:inherit;cursor:pointer;background:0 0;padding:.5rem 1rem}.actions button[type=submit]{background:var(--accent);color:var(--on-accent)}</style>
+		<script type="module" crossorigin src="./assets/index-B4JN5D2u.js"></script>
 	</head>
 
 	<body>
-		<div class="container">
-			<div class="col-12 my-5">
-				<h1>
-					<a href="https://github.com/19h47/19h47-file"> File </a>
-				</h1>
-			</div>
+		<main>
+			<header>
+				<h1><a href="https://github.com/19h47/19h47-file">File</a></h1>
+				<p>
+					Un élément <code>&lt;input-file&gt;</code> qui valide le type et le poids des
+					fichiers d’un <code>&lt;input type="file"&gt;</code> natif.
+				</p>
+			</header>
 
-			<div class="col-12 my-5">
-				<div class="input-group js-file" role="button" tabindex="0">
-					<div class="input-group-prepend">
-						<div class="input-group-text">Updload</div>
-					</div>
-					<div class="form-control js-information">No file chosen</div>
+			<form data-form>
+				<input-file max-size="2000000">
+					<label for="resume">CV</label>
+					<input
+						type="file"
+						id="resume"
+						name="resume"
+						accept=".pdf,.jpg,.jpeg,.png"
+						aria-describedby="resume-hint resume-error"
+						required />
+					<p class="hint" id="resume-hint">PDF, JPEG ou PNG, 2&nbsp;Mo maximum.</p>
+					<p class="error" id="resume-error" data-part="error" aria-live="polite"></p>
+				</input-file>
 
-					<div class="d-none">
-						<input type="file" name="file" />
+				<input-file max-size="5000000">
+					<label for="photos">Photos</label>
+					<div class="dropzone">
+						<span aria-hidden="true"
+							>Déposez vos images ou cliquez pour les choisir</span
+						>
+						<output class="hint" for="photos" data-part="name"
+							>Aucune image choisie</output
+						>
+						<input
+							type="file"
+							id="photos"
+							name="photos"
+							accept="image/*"
+							aria-describedby="photos-hint photos-error"
+							multiple />
 					</div>
+					<p class="hint" id="photos-hint">
+						Images uniquement, 5&nbsp;Mo maximum par image.
+					</p>
+					<p class="error" id="photos-error" data-part="error" aria-live="polite"></p>
+				</input-file>
+
+				<div class="actions">
+					<button type="submit">Envoyer</button>
+					<button type="reset">Réinitialiser</button>
 				</div>
-				<small class="form-text text-muted"
-					>.jpg, .jpeg, .png, .pdf are accepted file type. The size of your file must not
-					exceed 2 Mo.</small
-				>
-			</div>
-			<div class="col-12 my-5">
-				<div class="input-group js-file" role="button" tabindex="0">
-					<label class="input-group-prepend" for="resume">
-						<div class="input-group-text">Resume</div>
-					</label>
-					<div class="form-control js-information">No resume chosen</div>
 
-					<div class="d-none">
-						<input type="file" name="file" id="resume" />
-					</div>
-				</div>
-				<small class="form-text text-muted"
-					>.jpg, .jpeg, .png, .pdf are accepted file type. The size of your file must not
-					exceed 2 Mo.</small
-				>
-			</div>
-			<label class="col-12 my-5 d-block" for="recipe">
-				<h2>Recipe</h2>
-				<div class="input-group js-file" role="button" tabindex="0">
-					<div class="form-control js-information">No recipe chosen</div>
-
-					<div class="d-none">
-						<input type="file" name="file" id="recipe" />
-					</div>
-				</div>
-				<small class="form-text text-muted"
-					>.jpg, .jpeg, .png, .pdf are accepted file type. The size of your file must not
-					exceed 2 Mo.</small
-				>
-			</label>
-		</div>
+				<p data-status aria-live="polite"></p>
+			</form>
+		</main>
 
 	</body>
 </html>
