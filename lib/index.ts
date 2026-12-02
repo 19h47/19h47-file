@@ -53,8 +53,8 @@ interface Messages {
 
 interface Options {
 	size?: number;
-	messages?: Messages
-	types?: string[]
+	messages?: Messages;
+	types?: string[];
 }
 
 export default class InputFile {
@@ -76,7 +76,7 @@ export default class InputFile {
 
 	init() {
 		if (null === this.el || undefined === this.el) {
-			return false;
+			return;
 		}
 
 		this.initEvents();
@@ -86,21 +86,23 @@ export default class InputFile {
 	 * @see https://developer.mozilla.org/en-US/docs/Web/API/HTMLInputElement/labels
 	 */
 	initEvents() {
-		(this.el as HTMLElement).addEventListener('click', (event) => {
+		(this.el as HTMLElement).addEventListener('click', event => {
 			event.stopPropagation();
 			this.$input && this.$input.click();
 		});
 
-		(this.el as HTMLElement).addEventListener('keydown', (event) => {
+		(this.el as HTMLElement).addEventListener('keydown', event => {
 			if ('Enter' === event.key) {
 				this.$input && this.$input.click();
 			}
 		});
 
-		(this.$input as HTMLInputElement).addEventListener('change', () => { this.change() });
+		(this.$input as HTMLInputElement).addEventListener('change', () => {
+			this.change();
+		});
 
 		[...((this.$input as HTMLInputElement).labels as NodeList)].forEach($label => {
-			$label.addEventListener('click', (event) => {
+			$label.addEventListener('click', event => {
 				event.preventDefault();
 			});
 		});
@@ -116,23 +118,25 @@ export default class InputFile {
 		(this.el as HTMLElement).removeAttribute('aria-invalid');
 
 		if (0 === files.length) {
-			(this.$information as HTMLElement).innerHTML = this.options?.messages?.invalidFile ?? '';
+			(this.$information as HTMLElement).innerHTML =
+				this.options?.messages?.invalidFile ?? '';
 			(this.el as HTMLElement).setAttribute('aria-invalid', 'true');
 
 			return false;
 		}
 
 		if (!validFileType(files[0], this.options.types as string[])) {
-			(this.$information as HTMLElement).innerHTML = this.options?.messages?.invalidType ?? '';
+			(this.$information as HTMLElement).innerHTML =
+				this.options?.messages?.invalidType ?? '';
 			(this.el as HTMLElement).setAttribute('aria-invalid', 'true');
 
 			return false;
 		}
 
 		if (this.options.size && files[0].size > this.options.size) {
-			(this.$information as HTMLElement).innerHTML = this.options.messages ? `${this.options.messages.invalidSize} (${fileSize(
-				files[0].size,
-			)})` : '';
+			(this.$information as HTMLElement).innerHTML = this.options.messages
+				? `${this.options.messages.invalidSize} (${fileSize(files[0].size)})`
+				: '';
 			(this.el as HTMLElement).setAttribute('aria-invalid', 'true');
 
 			return false;
